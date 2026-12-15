@@ -78,7 +78,13 @@
     if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     v.srcObject = null;
   }
-  document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    const t = stream && stream.getVideoTracks()[0];
+    if (!t || t.readyState === 'ended') { stream = null; start(); }
+    else v.play().catch(() => {});
+  });
+
   if (screen.orientation && screen.orientation.lock) {
     screen.orientation.lock('portrait').catch(() => {});
   }
