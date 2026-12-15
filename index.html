@@ -79,6 +79,9 @@
     v.srcObject = null;
   }
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
+  if (screen.orientation && screen.orientation.lock) {
+    screen.orientation.lock('portrait').catch(() => {});
+  }
   start();
 
   if ('serviceWorker' in navigator) {
