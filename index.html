@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Дзеркало</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-fullscreen">
+<meta name="apple-mobile-web-app-title" content="Дзеркало">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  video {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; background: #000;
+  }
+  video.mirrored { transform: scaleX(-1); }
+  button {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(env(safe-area-inset-bottom) + 28px);
+    width: 64px; height: 64px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.35);
+    background: rgba(0,0,0,.45);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    display: grid; place-items: center; padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active { background: rgba(255,255,255,.25); }
+  button svg { width: 30px; height: 30px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #err {
+    position: fixed; inset: 0; display: none; place-items: center; text-align: center;
+    padding: 24px; color: #fff; font: 16px/1.4 -apple-system, system-ui, sans-serif;
+  }
+</style>
+</head>
+<body>
+<video id="v" autoplay muted playsinline></video>
+<div id="err">Немає доступу до камери.<br>Дозвольте її в налаштуваннях.</div>
+<button id="b" aria-label="Віддзеркалити">
+  <svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M8 7 3 12l5 5V7z"/><path d="M16 7l5 5-5 5V7z"/></svg>
+</button>
+<script>
+(() => {
+  const v = document.getElementById('v');
+  const b = document.getElementById('b');
+  const err = document.getElementById('err');
+  let mirrored = true;
+  try { mirrored = localStorage.getItem('mirrored') !== '0'; } catch (e) {}
+  const apply = () => v.classList.toggle('mirrored', mirrored);
+  apply();
+
+  b.addEventListener('click', () => {
+    mirrored = !mirrored;
+    apply();
+    try { localStorage.setItem('mirrored', mirrored ? '1' : '0'); } catch (e) {}
+  });
+
+  let stream = null;
+  async function start() {
+    if (stream && stream.active) return;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false
+      });
+      v.srcObject = stream;
+      err.style.display = 'none';
+      v.play().catch(() => {});
+    } catch (e) {
+      err.style.display = 'grid';
+    }
+  }
+  function stop() {
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    v.srcObject = null;
+  }
+  document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
+  start();
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
